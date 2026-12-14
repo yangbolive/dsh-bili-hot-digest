@@ -24,20 +24,58 @@ const CANDIDATE = {
   locator: SKILL_BODY_URL,
 };
 
+// Volatile config fields are stable references: their .get() result changes in place
+// when the user edits settings, without re-running apply(). Ordinary fields hold plain
+// values. Normalise both shapes so the skill text and the subprocess always see fresh data.
+function fieldValue(field, fallback) {
+  const raw = field === undefined || field === null ? undefined
+    : (typeof field.get === 'function' ? field.get() : field);
+  return raw === undefined || raw === null ? fallback : raw;
+}
+
+function readConfig(config = {}) {
+  return {
+    defaultCategory: fieldValue(config.defaultCategory, 'AI'),
+    topN: fieldValue(config.topN, 12),
+    pages: fieldValue(config.pages, 2),
+    ps: fieldValue(config.ps, 50),
+    timeoutMs: fieldValue(config.timeoutMs, 20000),
+    delayMs: fieldValue(config.delayMs, 700),
+    retries: fieldValue(config.retries, 2),
+    withSubtitle: fieldValue(config.withSubtitle, true),
+  };
+}
+
+let currentConfig = null;
+
+function persistRuntime(c) {
+  const runtime = {
+    defaultCategory: c.defaultCategory,
+    source: { pages: c.pages, ps: c.ps, topN: c.topN, withSubtitle: c.withSubtitle },
+    request: { delayMs: c.delayMs, timeoutMs: c.timeoutMs, retries: c.retries },
+  };
+  try {
+    writeFileSync(USER_CONFIG_URL, JSON.stringify(runtime, null, 2), 'utf8');
+  } catch (e) {
+    console.warn('[bili-hot-digest] cannot persist settings, using built-in defaults:', e.message);
+  }
+}
+
 const provider = {
   name: PROVIDER_NAME,
   list: () => Promise.resolve([CANDIDATE]),
   async get() {
     const body = await readFile(SKILL_BODY_URL, 'utf8');
-    const c = currentConfig ?? {};
+    const c = readConfig(currentConfig);
+    persistRuntime(c);
     const flag = [
-      `--category ${c.defaultCategory ?? 'AI'}`,
-      `--top ${c.topN ?? 12}`,
-      `--pages ${c.pages ?? 2}`,
-      `--ps ${c.ps ?? 50}`,
-      `--retries ${c.retries ?? 2}`,
-      `--timeout ${c.timeoutMs ?? 20000}`,
-      `--delay ${c.delayMs ?? 700}`,
+      `--category ${c.defaultCategory}`,
+      `--top ${c.topN}`,
+      `--pages ${c.pages}`,
+      `--ps ${c.ps}`,
+      `--retries ${c.retries}`,
+      `--timeout ${c.timeoutMs}`,
+      `--delay ${c.delayMs}`,
       c.withSubtitle === false ? '--no-subtitle' : '',
     ].filter(Boolean).join(' ');
     const injected = `${body.trimEnd()}\n\n## 本次生效配置（来自插件设置）\n\n除非用户另行指定，运行 collect.mjs 时请附加以下参数：\n\n\`\`\`bash\nnode collect.mjs ${flag}\n\`\`\`\n`;
@@ -53,45 +91,24 @@ const provider = {
   },
 };
 
-let currentConfig = null;
-
 export const name = 'bili-hot-digest-plugin';
 export const inject = ['skills'];
 
-// Settings exposed in DSH > Plugins > B站热门整理. Values are persisted by cordis
-// in the profile; apply() mirrors them into a resource file that collect.mjs (a
-// standalone subprocess with no access to the cordis ctx) reads at run time.
+// Volatile fields make the settings form editable in DSH > Plugins > B站热门整理:
+// dsh-settings only projects fields marked .volatile() into the live form.
 export const Config = z.object({
-  defaultCategory: z.string().default('AI'),
-  topN: z.number().min(1).max(50).step(1).default(12),
-  pages: z.number().min(1).max(10).step(1).default(2),
-  ps: z.number().min(1).max(50).step(1).default(50),
-  timeoutMs: z.number().min(1000).step(1).default(20000),
-  delayMs: z.number().min(0).step(1).default(700),
-  retries: z.number().min(0).max(10).step(1).default(2),
-  withSubtitle: z.boolean().default(true),
+  defaultCategory: z.string().default('AI').volatile(),
+  topN: z.number().min(1).max(50).step(1).default(12).volatile(),
+  pages: z.number().min(1).max(10).step(1).default(2).volatile(),
+  ps: z.number().min(1).max(50).step(1).default(50).volatile(),
+  timeoutMs: z.number().min(1000).step(1).default(20000).volatile(),
+  delayMs: z.number().min(0).step(1).default(700).volatile(),
+  retries: z.number().min(0).max(10).step(1).default(2).volatile(),
+  withSubtitle: z.boolean().default(true).volatile(),
 });
 
 export function apply(ctx, config) {
   currentConfig = config;
-  const runtime = {
-    defaultCategory: config.defaultCategory,
-    source: {
-      pages: config.pages,
-      ps: config.ps,
-      topN: config.topN,
-      withSubtitle: config.withSubtitle,
-    },
-    request: {
-      delayMs: config.delayMs,
-      timeoutMs: config.timeoutMs,
-      retries: config.retries,
-    },
-  };
-  try {
-    writeFileSync(USER_CONFIG_URL, JSON.stringify(runtime, null, 2), 'utf8');
-  } catch (e) {
-    console.warn('[bili-hot-digest] cannot persist settings, using built-in defaults:', e.message);
-  }
+  persistRuntime(readConfig(config));
   return ctx.skills.registerProvider(() => provider);
 }
