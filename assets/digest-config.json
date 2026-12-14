@@ -2,8 +2,11 @@
   "defaultCategory": "AI",
   "categories": {
     "AI": {
-      "label": "AI / 人工智能",
-      "keywords": ["AI", "人工智能", "大模型", "LLM", "GPT", "ChatGPT", "Claude", "Gemini", "智能体", "Agent", "机器学习", "深度学习", "神经网络", "AIGC", "生成式", "文生图", "文生视频", "Stable Diffusion", "Midjourney", "Sora", "算力", "GPU", "英伟达", "NVIDIA", "机器人", "具身智能", "RAG", "提示词", "Prompt", "Copilot", "通义", "文心", "豆包", "Kimi", "智谱", "MiniMax", "DeepSeek", "自动驾驶", "AI编程"]
+      "label": "AI 技术 / 大模型 / 工具",
+      "keywords": ["大模型", "LLM", "GPT", "Claude", "Gemini", "DeepSeek", "通义", "文心", "豆包", "Kimi", "智谱", "MiniMax", "开源模型", "新模型", "模型发布", "模型评测", "AI工具", "AI 工具", "AI编程", "Copilot", "RAG", "提示词", "Prompt", "API", "微调", "推理模型", "训练模型", "部署", "实测", "教程", "算力", "GPU", "英伟达", "NVIDIA", "AIGC", "具身智能", "机器人", "神经网络", "Transformer", "扩散模型", "多模态"],
+      "techBoost": ["大模型", "LLM", "开源", "发布", "工具", "评测", "实测", "教程", "API", "微调", "推理模型", "训练模型", "部署", "新模型", "AI编程", "Copilot", "DeepSeek", "GPT", "Claude", "Gemini"],
+      "strictTech": true,
+      "exclude": ["短剧", "微短剧", "连续剧", "网剧", "竖屏剧", "爽剧", "AI短剧", "AI 短剧", "奶龙", "一口气", "纯享版", "全民制作人", "二次元", "笑死", "搞笑", "买瓜子", "癫佬", "动画", "假如", "离谱"]
     },
     "科技": {
       "label": "科技 / 数码",

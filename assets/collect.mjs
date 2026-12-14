@@ -87,17 +87,19 @@ function pickCategory(config, args) {
     return {
       key: args.label || 'CUSTOM',
       label: args.label || '自定义方向',
-      keywords: String(args.keywords).split(/[,，]/).map((s) => s.trim()).filter(Boolean),
-    };
-  }
-  const key = args.category || config.defaultCategory || 'AI';
-  const c = config.categories[key];
-  if (!c) {
-    const keys = Object.keys(config.categories);
-    throw new Error(`未知方向 ${key}，可选：${keys.join(' / ')}`);
-  }
-  return { key, label: c.label || key, keywords: c.keywords };
-}
+       keywords: String(args.keywords).split(/[,，]/).map((s) => s.trim()).filter(Boolean),
+       exclude: [],
+       techBoost: [],
+     };
+   }
+   const key = args.category || config.defaultCategory || 'AI';
+   const c = config.categories[key];
+   if (!c) {
+     const keys = Object.keys(config.categories);
+     throw new Error(`未知方向 ${key}，可选：${keys.join(' / ')}`);
+   }
+   return { key, label: c.label || key, keywords: c.keywords, exclude: c.exclude || [], techBoost: c.techBoost || [], strictTech: c.strictTech === true };
+ }
 
 function kwHit(text, kw) {
   const s = String(kw);
@@ -109,18 +111,23 @@ function kwHit(text, kw) {
   return text.toLowerCase().includes(s.toLowerCase());
 }
 
-function score(v, keywords) {
-  const text = `${v.title} ${v.desc ?? ''} ${v.tname ?? ''} ${v.tname2 ?? ''} ${v.owner?.name ?? ''}`;
+function videoText(v) {
+  return `${v.title} ${v.desc ?? ''} ${v.tname ?? ''} ${v.tname2 ?? ''} ${v.owner?.name ?? ''}`;
+}
+
+function score(v, keywords, techBoost) {
+  const text = videoText(v);
   const hits = [];
   for (const kw of keywords) {
     if (kwHit(text, kw)) hits.push(kw);
   }
   const titleHits = hits.filter((kw) => kwHit(v.title, kw)).length;
+  const techHits = (techBoost || []).filter((kw) => kwHit(text, kw)).length;
   const st = v.stat ?? {};
   const view = st.view || 0;
   const engage = view > 0 ? ((st.like || 0) + (st.coin || 0) * 2 + (st.favorite || 0) * 2 + (st.reply || 0)) / view : 0;
   const hot = Math.min(engage, 1) * 40 + Math.log10(view + 1) * 8;
-  return { hits, score: hits.length * 100 + titleHits * 30 + hot, hot: +hot.toFixed(2) };
+  return { hits, tech: techHits, score: hits.length * 100 + titleHits * 30 + techHits * 45 + hot, hot: +hot.toFixed(2) };
 }
 
 async function main() {
@@ -164,8 +171,9 @@ async function main() {
   const uniq = new Map();
   for (const v of raw) if (v.bvid && !uniq.has(v.bvid)) uniq.set(v.bvid, v);
 
-  const scored = [...uniq.values()].map((v) => {
-    const s = score(v, cat.keywords);
+  const isExcluded = (v) => (cat.exclude || []).some((w) => kwHit(videoText(v), w));
+  const scored = [...uniq.values()].filter((v) => !isExcluded(v)).map((v) => {
+    const s = score(v, cat.keywords, cat.techBoost);
     return {
       bvid: v.bvid,
       title: v.title,
@@ -187,9 +195,12 @@ async function main() {
   });
 
   scored.sort((a, b) => b.score - a.score);
-  const matched = scored.filter((x) => x.hits.length > 0);
+  // strictTech: only videos hitting a real technical term count as a match, so
+  // entertainment clips that merely mention a model name never crowd out tools.
+  const matched = scored.filter((x) => cat.strictTech ? (x.tech > 0 && x.hits.length > 0) : x.hits.length > 0);
   let picked = matched.slice(0, topN);
-  if (picked.length < topN) {
+  const strict = (cat.exclude || []).length > 0;
+  if (picked.length < topN && !strict) {
     const others = scored.filter((x) => x.hits.length === 0).slice(0, topN - picked.length)
       .map((x) => ({ ...x, filler: true }));
     picked = picked.concat(others);
@@ -231,14 +242,14 @@ async function main() {
     lines.push(`## ${v.rank}. ${v.title}`);
     lines.push(`- 链接：${v.url}`);
     lines.push(`- UP：${v.author}　分区：${v.tname}　播放：${v.view.toLocaleString()}　点赞：${v.like.toLocaleString()}`);
-    lines.push(`- 命中方向：${v.hits.join('、') || '（未命中，按热度补足）'}`);
+    lines.push(`- 命中方向：${v.hits.join('、') || '（未命中，按热度补足）'}${v.tech ? ` ｜ 技术权重：${v.tech}` : ''}`);
     if (v.desc) lines.push(`- 简介：${v.desc.replace(/\s+/g, ' ').slice(0, 800)}`);
     if (v.subtitle) lines.push(`- 字幕节选：${v.subtitle.replace(/\s+/g, ' ').slice(0, 2000)}`);
     lines.push('');
   }
   await fs.writeFile(mdPath, lines.join('\n'), 'utf8');
 
-  console.log(JSON.stringify({ category: cat.label, scanned: uniq.size, matched: matched.length, picked: picked.length, json: jsonPath, material: mdPath }, null, 2));
+  console.log(JSON.stringify({ category: cat.label, scanned: uniq.size, excluded: uniq.size - scored.length, matched: matched.length, picked: picked.length, strict, json: jsonPath, material: mdPath }, null, 2));
 }
 
 main().catch((e) => {
