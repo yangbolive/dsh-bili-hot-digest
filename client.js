@@ -3,7 +3,10 @@ window.__ModuleLoader__.load({
   factory(require) {
     const React = require('react');
     const h = React.createElement;
-    const ENTRY_ID = 'bili-hot-digest';
+    // configForms keys each form by the Loader entry id, which for a local bundle
+    // installed via a patch is `include:<patchId>` — not the patch id alone. Keep
+    // every observed spelling so the binding survives host variants.
+    const ENTRY_IDS = ['include:bili-hot-digest', 'bili-hot-digest', '@local/dsh-bili-hot-digest'];
     const PANEL_ID = 'bili-hot-digest';
     const UNAVAILABLE = { status: 'unavailable', value: undefined, writable: false };
 
@@ -163,17 +166,32 @@ window.__ModuleLoader__.load({
       apply(ctx) {
         const slots = ctx.slots;
 
-        // configForms is declared in inject, so it is live on ctx here. get() may
-        // still throw for an unknown namespace; treat that as "no saved form yet".
-        try {
-          const forms = ctx.configForms || (typeof ctx.get === 'function' ? ctx.get('configForms') : null);
-          if (forms && typeof forms.get === 'function') {
-            settingsRef = forms.get(ENTRY_ID) || null;
+        // The host mirrors config forms asynchronously. whileServed fires on the
+        // unserved→served edge and hands back the namespaces actually served, so a
+        // form mounted after apply() still binds. A wrong/stale namespace is what
+        // leaves the form stuck at status `unavailable` (the red notice in the UI).
+        const forms = ctx.configForms || (typeof ctx.get === 'function' ? ctx.get('configForms') : null);
+        const bind = (ns) => {
+          settingsRef = ns && forms ? forms.get(ns) : null;
+          emit();
+        };
+        if (forms && typeof forms.whileServed === 'function') {
+          ctx.effect(() => forms.whileServed(ENTRY_IDS, (served) => {
+            const ns = ENTRY_IDS.find((candidate) => served.has(candidate));
+            bind(ns);
+            return () => { settingsRef = null; emit(); };
+          }), 'bili-hot-digest: config form binding');
+        } else {
+          let bound = false;
+          for (const ns of ENTRY_IDS) {
+            try {
+              const form = forms && typeof forms.get === 'function' ? forms.get(ns) : null;
+              if (form) { settingsRef = form; bound = true; break; }
+            } catch (e) { /* this spelling is not served; try the next */ }
           }
-        } catch (e) {
-          console.warn('[bili-hot-digest] configForms.get failed:', e);
+          if (!bound) settingsRef = null;
+          emit();
         }
-        emit();
 
         // Sidebar rail entry + standalone page: open the panel directly in the
         // client by clicking the icon, no trip through Settings.
