@@ -18,7 +18,20 @@
 
 ## 配置
 
-无必填配置项。可选参数通过技能命令传入：`--category`、`--keywords`、`--label`、`--top`、`--pages`、`--ps`、`--out-dir`。
+安装后打开 DSH 的 **插件** 页面，找到「B站热门整理」，点设置即可调整以下选项，无需改文件：
+
+| 设置项 | 默认值 | 说明 |
+| --- | --- | --- |
+| `defaultCategory` | `AI` | 默认方向（AI/科技/游戏/知识/财经/生活） |
+| `topN` | `12` | 每次精选条数 |
+| `pages` | `2` | 抓取热门 API 的页数 |
+| `ps` | `50` | 每页条数 |
+| `timeoutMs` | `20000` | 请求超时（毫秒） |
+| `delayMs` | `700` | 请求间隔（毫秒，降风控） |
+| `retries` | `2` | 失败重试次数 |
+| `withSubtitle` | `true` | 是否抓取字幕 |
+
+技能运行时会把这些值作为 `collect.mjs` 的默认参数注入；单次调用可用 `--category`、`--keywords`、`--label`、`--top`、`--pages`、`--ps`、`--timeout`、`--delay`、`--retries`、`--no-subtitle`、`--out-dir` 覆盖。改设置后插件自动重启生效。
 
 ## 外部服务与文件访问
 

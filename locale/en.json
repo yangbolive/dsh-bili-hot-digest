@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Bilibili hot digest",
-    "description": "Collect Bilibili popular videos, filter by topic, and generate Chinese digest reports with a daily schedule."
+    "description": "Collect Bilibili popular videos, filter by topic, and generate Chinese digest reports. Adjust the default topic, result count, pages, timeout and subtitles in plugin settings."
   }
 }

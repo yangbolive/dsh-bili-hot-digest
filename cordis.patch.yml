@@ -1,4 +1,12 @@
 - insert:
     - id: bili-hot-digest
       name: '@local/dsh-bili-hot-digest'
-      config: {}
+      config:
+        defaultCategory: AI
+        topN: 12
+        pages: 2
+        ps: 50
+        timeoutMs: 20000
+        delayMs: 700
+        retries: 2
+        withSubtitle: true

@@ -5,6 +5,7 @@
 //   node collect.mjs --category 游戏 --top 10
 //   node collect.mjs --keywords "AI,大模型,智能体" --label "AI 定制"
 //   node collect.mjs --category AI --out-dir /path/to/output
+//   node collect.mjs --category AI --top 10 --pages 3 --timeout 30000 --no-subtitle
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +16,15 @@ function parseArgs(argv) {
   const a = {};
   for (let i = 2; i < argv.length; i++) {
     const k = argv[i];
-    if (k.startsWith('--')) a[k.slice(2)] = argv[++i] ?? true;
+    if (!k.startsWith('--')) continue;
+    const next = argv[i + 1];
+    // Bare flags such as --no-subtitle take no value; do not consume the next flag.
+    if (next === undefined || next.startsWith('--')) {
+      a[k.slice(2)] = true;
+    } else {
+      a[k.slice(2)] = next;
+      i++;
+    }
   }
   return a;
 }
@@ -115,12 +124,30 @@ function score(v, keywords) {
 }
 
 async function main() {
-  const config = JSON.parse(await fs.readFile(path.join(__dirname, 'digest-config.json'), 'utf8'));
+  const base = JSON.parse(await fs.readFile(path.join(__dirname, 'digest-config.json'), 'utf8'));
+  let config = base;
+  try {
+    const user = JSON.parse(await fs.readFile(path.join(__dirname, 'user-config.json'), 'utf8'));
+    config = {
+      ...base,
+      defaultCategory: user.defaultCategory ?? base.defaultCategory,
+      source: { ...base.source, ...(user.source ?? {}) },
+      request: { ...base.request, ...(user.request ?? {}) },
+    };
+  } catch {
+    // No settings saved yet (fresh install or read-only plugin dir): use built-ins.
+  }
   const cat = pickCategory(config, args);
   const pages = Number(args.pages ?? config.source.pages ?? 2);
   const ps = Number(args.ps ?? config.source.ps ?? 50);
   const topN = Number(args.top ?? config.source.topN ?? 12);
-  const cfgReq = { ...config.request, retries: Number(args.retries ?? config.request.retries) };
+  const cfgReq = {
+    ...config.request,
+    retries: Number(args.retries ?? config.request.retries),
+    timeoutMs: Number(args.timeout ?? config.request.timeoutMs ?? 20000),
+    delayMs: Number(args.delay ?? config.request.delayMs ?? 700),
+  };
+  const withSubtitle = args['no-subtitle'] ? false : (config.source.withSubtitle !== false);
 
   const raw = [];
   for (let pn = 1; pn <= pages; pn++) {
@@ -168,7 +195,7 @@ async function main() {
     picked = picked.concat(others);
   }
 
-  if (config.source.withSubtitle !== false) {
+  if (withSubtitle) {
     for (const v of picked) {
       if (!v.cid) continue;
       const sub = await fetchSubtitle(v.bvid, v.cid, cfgReq);

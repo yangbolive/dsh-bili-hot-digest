@@ -6,5 +6,6 @@
 - 技能随插件携带采集脚本 `collect.mjs` 与关键词配置 `digest-config.json`；采集走 B 站官方热门 API，不消耗模型 token。
 - 模型按素材逐条写中文总结，落盘为 Markdown 并用 present 交付。
 - 每日定时由 DSH 的 schedule 承担：在自动化任务里建立一条 RRULE 规则，prompt 让 agent 加载 `bili-hot-digest` 技能并指定方向。
+- **界面设置**：在插件页可调整默认方向、精选条数、翻页数、每页条数、请求超时/间隔、重试次数和字幕开关；无需编辑任何文件，改完自动生效。
 
 支持方向：AI（默认）、科技、游戏、知识、财经、生活，以及 `--keywords`/`--label` 自定义方向。
