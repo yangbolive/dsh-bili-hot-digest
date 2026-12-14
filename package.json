@@ -1,0 +1,53 @@
+{
+  "name": "dsh-bili-hot-digest",
+  "version": "1.0.0",
+  "description": "每日整理 B 站热门视频的 DSH 技能插件：采集官方热门 API，按方向筛选并生成中文总结报告。",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "icon": "./icon.svg",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yangbolive/dsh-bili-hot-digest.git"
+  },
+  "homepage": "https://github.com/yangbolive/dsh-bili-hot-digest#readme",
+  "bugs": "https://github.com/yangbolive/dsh-bili-hot-digest/issues",
+  "author": {
+    "name": "yangbolive",
+    "email": "185079277@qq.com"
+  },
+  "license": "MIT",
+  "keywords": [
+    "deepseek-harness",
+    "dsh-plugin",
+    "dsh-skill",
+    "bilibili",
+    "digest"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "dsh": ">=0.3.0-rc.1"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-skill": ">=0.3.0-rc.1",
+    "@deepseek-ai/cordis": ">=4.2.0"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "assets",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ]
+}

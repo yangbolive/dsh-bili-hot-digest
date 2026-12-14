@@ -1,0 +1,4 @@
+- insert:
+    - id: bili-hot-digest
+      name: '@local/dsh-bili-hot-digest'
+      config: {}
