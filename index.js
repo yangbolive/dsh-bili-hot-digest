@@ -37,7 +37,7 @@ function readConfig(config = {}) {
   return {
     defaultCategory: fieldValue(config.defaultCategory, 'AI'),
     topN: fieldValue(config.topN, 12),
-    pages: fieldValue(config.pages, 2),
+    pages: fieldValue(config.pages, 5),
     ps: fieldValue(config.ps, 50),
     timeoutMs: fieldValue(config.timeoutMs, 20000),
     delayMs: fieldValue(config.delayMs, 700),
@@ -99,7 +99,7 @@ export const inject = ['skills'];
 export const Config = z.object({
   defaultCategory: z.string().default('AI').volatile(),
   topN: z.number().min(1).max(50).step(1).default(12).volatile(),
-  pages: z.number().min(1).max(10).step(1).default(2).volatile(),
+  pages: z.number().min(1).max(10).step(1).default(5).volatile(),
   ps: z.number().min(1).max(50).step(1).default(50).volatile(),
   timeoutMs: z.number().min(1000).step(1).default(20000).volatile(),
   delayMs: z.number().min(0).step(1).default(700).volatile(),

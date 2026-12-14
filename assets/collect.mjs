@@ -197,7 +197,7 @@ async function main() {
   scored.sort((a, b) => b.score - a.score);
   // strictTech: only videos hitting a real technical term count as a match, so
   // entertainment clips that merely mention a model name never crowd out tools.
-  const matched = scored.filter((x) => cat.strictTech ? (x.tech > 0 && x.hits.length > 0) : x.hits.length > 0);
+  const matched = scored.filter((x) => cat.strictTech ? (x.tech >= 1 && x.hits.length > 0) : x.hits.length > 0);
   let picked = matched.slice(0, topN);
   const strict = (cat.exclude || []).length > 0;
   if (picked.length < topN && !strict) {
